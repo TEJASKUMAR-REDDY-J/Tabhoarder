@@ -8,13 +8,16 @@ chrome.action.setBadgeTextColor?.({ color: '#ece8df' });
 // One write at a time: many tabs report at once, and get-then-set would otherwise lose updates.
 let queue = Promise.resolve();
 const enqueue = fn => (queue = queue.then(fn).catch(console.error));
-const toast = (tabId, title, text) => chrome.tabs.sendMessage(tabId, { type: 'toast', title, text }).catch(() => {});
+const toast = (tabId, title, text) => tabId != null && chrome.tabs.sendMessage(tabId, { type: 'toast', title, text }, { frameId: 0 }).catch(() => {});
 const cap = s => s[0].toUpperCase() + s.slice(1);
+
+const lastReport = {}; // tabId -> last time its page reported (so the fallback timer never double counts)
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!sender.tab) return;
   let host;
-  try { host = cleanHost(new URL(sender.url).hostname); } catch { return; }
+  try { host = cleanHost(new URL(sender.tab.url).hostname); } catch { return; } // iframes count toward the page you're on
+  lastReport[sender.tab.id] = Date.now();
   if (!host) return;
   // content scripts run on untrusted pages: accept only sane numbers
   if (msg?.type === 'scroll') {
@@ -74,6 +77,20 @@ async function zombie(host, min, tabId) {
   if ({ ...DEFAULTS, ...s.settings }.nudges) {
     toast(tabId, 'ZOMBIE MODE DETECTED', ['🧟', `${min} minutes of nonstop scrolling`, `On ${host}, no clicks, just thumb. Blink twice if you're still in there.`]);
   }
+}
+
+// Fallback clock for tabs the page script can't see (PDF viewer, pages that block scripts): every 30 s,
+// credit the focused tab if the person is at the keyboard and that tab hasn't reported on its own.
+chrome.alarms.create('tick', { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(a => a.name === 'tick' && enqueue(fallbackTime));
+async function fallbackTime() {
+  if ((await chrome.idle.queryState(60)) !== 'active') return;
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab?.url || Date.now() - (lastReport[tab.id] || 0) < 35000) return;
+  if (!(await chrome.windows.get(tab.windowId)).focused) return;
+  let u;
+  try { u = new URL(tab.url); } catch { return; }
+  if (u.protocol === 'http:' || u.protocol === 'https:') await add(cleanHost(u.hostname), 0, 0, 30000, null);
 }
 
 // Refresh badge when the worker wakes (also resets it on a new day).

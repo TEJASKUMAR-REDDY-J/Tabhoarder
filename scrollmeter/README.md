@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| 📏 **Distance** | Every pixel you scroll (inner feeds included) converted to real metres. Live badge on the toolbar icon. |
+| 📏 **Distance** | Every pixel you scroll converted to real metres: inner feeds, iframes and JS smooth-scroll pages included. Live badge on the toolbar icon. |
 | 🗂️ **Categories** | Work, Social, Learning, Shopping & Food, Video & Music, Dev & Tech, News, Other. 115+ popular sites known, smart guess for the rest, re-categorise any site in one click. |
 | ⏱️ **Active time + Doomscroll index** | Minutes you actually spend scrolling, and metres per minute: 📖 Reading, 👀 Browsing, 🧟 Doomscrolling. |
 | 🧟 **Zombie mode** | 10+ minutes of nonstop scrolling with no clicks on Social or Video sites (YouTube, X, Instagram, Reddit...) gets a pop-up. Work and learning sites never nag. |

@@ -4,7 +4,8 @@
 (() => {
   const IDLE_MS = 30000;       // no input for 30 s = not active (unless a video is playing)
   const STREAK_GAP_MS = 45000; // a 45 s pause ends an autopilot streak
-  let pending = 0, secPx = 0, peak = 0, activeMs = 0, tick = 0;
+  const TOP = window === window.top; // iframes report distance only; time, streaks and toasts live in the top frame
+  let pending = 0, secPx = 0, wheelPx = 0, secWheel = 0, peak = 0, activeMs = 0, tick = 0;
   let lastInput = Date.now(), lastScroll = 0, streakStart = 0, zombieAt = 10;
   const last = new WeakMap();
   const root = () => document.scrollingElement || document.documentElement;
@@ -28,6 +29,14 @@
 
   const touch = () => { lastInput = Date.now(); };
   addEventListener('mousemove', touch, { passive: true });
+  // ponytail: wheel distance is the fallback for pages that "scroll" with JS transforms (no scroll events);
+  // used only when nothing scrolled natively in the same 3 s window. Touch/keys on such pages stay uncounted.
+  addEventListener('wheel', e => {
+    touch();
+    const d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    wheelPx += d;
+    secWheel += d;
+  }, { capture: true, passive: true });
   // a click or key press is a deliberate action, so it breaks an autopilot streak
   const deliberate = () => { touch(); streakStart = Date.now(); zombieAt = 10; };
   addEventListener('pointerdown', deliberate, { passive: true });
@@ -52,17 +61,18 @@
   }
 
   function flush() {
-    if (pending < 1 && activeMs < 1000) return;
-    send({ type: 'scroll', px: pending, peak: Math.max(peak, secPx), ms: activeMs });
-    pending = 0; peak = 0; activeMs = 0;
+    const px = pending >= 1 ? pending : wheelPx;
+    if (px < 1 && activeMs < 1000) return;
+    send({ type: 'scroll', px, peak: Math.max(peak, secPx || secWheel), ms: activeMs });
+    pending = 0; wheelPx = 0; peak = 0; activeMs = 0;
   }
 
   const timer = setInterval(() => {
     const now = Date.now();
-    peak = Math.max(peak, secPx); // px scrolled in the last second
-    secPx = 0;
-    if (!document.hidden && document.hasFocus() && (now - lastInput < IDLE_MS || videoPlaying())) activeMs += 1000;
-    if (lastScroll && now - lastScroll < STREAK_GAP_MS && (now - streakStart) / 60000 >= zombieAt) {
+    peak = Math.max(peak, secPx || secWheel); // px scrolled in the last second
+    secPx = 0; secWheel = 0;
+    if (TOP && !document.hidden && document.hasFocus() && (now - lastInput < IDLE_MS || videoPlaying())) activeMs += 1000;
+    if (TOP && lastScroll && now - lastScroll < STREAK_GAP_MS && (now - streakStart) / 60000 >= zombieAt) {
       send({ type: 'zombie', min: zombieAt }); // background decides if this site counts (social/video only)
       zombieAt += 10;
     }

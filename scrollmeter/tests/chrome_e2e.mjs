@@ -19,8 +19,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const today = new Date().toLocaleDateString('en-CA');
 
 // test feed page on a random local port
-const feed = readFileSync(path.join(ROOT, 'tests', 'fixtures', 'feed.html'));
-const server = createServer((_, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(feed); });
+const server = createServer((req, res) => {
+  const f = path.join(ROOT, 'tests', 'fixtures', path.basename(req.url.split('?')[0]) || 'feed.html');
+  if (!existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': 'text/html' }); res.end(readFileSync(f));
+});
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const FEED_URL = `http://127.0.0.1:${server.address().port}/feed.html`;
 
@@ -178,7 +181,20 @@ await shot(page.s, '3-limit-toast');
 await evaluate(sw, `chrome.storage.local.set({ settings: { limitM: 200, nudges: true }, overrides: {} })`);
 console.log('limit nudge: ok');
 
-// 6) popup + stats pages render real data without errors
+// 6) pages that scroll with JS transforms (wheel fallback) and scrolling inside iframes
+const pxNow = async () => (await evaluate(sw, 'chrome.storage.local.get(null)'))[`day:${today}`].px['127.0.0.1'];
+for (const [file, label] of [['transform.html', 'JS-transform page'], ['iframe.html', 'iframe page']]) {
+  const t = await openTab(FEED_URL.replace('feed.html', file));
+  const before = await pxNow();
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 400 }, t.s);
+  for (let i = 0; i < 8; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 600, y: 400, deltaX: 0, deltaY: 500 }, t.s); await sleep(120); }
+  await sleep(4000);
+  const counted = (await pxNow()) - before;
+  console.log(`${label}: counted ${counted} px for 4000 px of wheel`);
+  assert.ok(Math.abs(counted - 4000) <= 50, `${label} scroll counted`);
+}
+
+// 7) popup + stats pages render real data without errors
 for (const [name, page, w, h] of [['4-popup', 'popup.html', 400, 820], ['5-stats', 'stats.html', 1300, 1000]]) {
   const t = await openTab(`chrome-extension://${id}/${page}`, w, h);
   const errs = events.filter(e => e.sessionId === t.s && (e.method === 'Runtime.exceptionThrown' || (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error')));

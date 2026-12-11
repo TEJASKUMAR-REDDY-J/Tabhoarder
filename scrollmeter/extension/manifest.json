@@ -3,10 +3,10 @@
   "name": "ScrollMeter",
   "version": "1.0.0",
   "description": "See how far you really scroll. Metres per site, stats by category, landmark comparisons and a gentle daily nudge.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs", "idle", "alarms"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
-    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle", "all_frames": true }
   ],
   "action": {
     "default_popup": "popup.html",
