@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ScrollMeter</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 1160px; margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 14px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 0 4px 10px; }
+  .top h1 { font: 400 44px/1 var(--serif); letter-spacing: -.8px; margin-top: 10px; }
+  .top h1 em { color: var(--muted); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid { display: grid; gap: 14px; }
+  .hero-row { grid-template-columns: 1.5fr repeat(4, 1fr); }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 980px) { .hero-row, .two { grid-template-columns: 1fr 1fr; } .hero-card { grid-column: 1 / -1; } }
+  .hero-card { display: grid; gap: 10px; align-content: space-between; padding: 22px 24px; }
+  .hero-card .cmp { font: italic 21px/1.2 var(--serif); color: var(--muted); }
+  .kpi { display: grid; gap: 6px; align-content: space-between; min-height: 150px; }
+  .kpi b { font: 400 36px/1 var(--serif); letter-spacing: -.5px; }
+  .kpi b em { font-size: .55em; color: var(--muted); margin-left: 3px; }
+  .kpi small { font-size: 12px; color: var(--muted); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+
+  /* calendar heatmap */
+  .heat-wrap { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 980px) { .heat-wrap { grid-template-columns: 1fr; } }
+  .cal { display: grid; grid-template-columns: 28px auto; gap: 6px 6px; }
+  .months { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 16px; font-size: 10.5px; color: var(--muted); height: 14px; }
+  .wd { display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; font-size: 10px; color: var(--muted); }
+  .cells { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); grid-auto-columns: 13px; gap: 3px; }
+  .cells button { all: unset; width: 13px; height: 13px; border-radius: 4px; background: var(--h0); cursor: pointer; transition: transform .12s; }
+  .cells button:hover, .cells button:focus-visible { transform: scale(1.35); outline: none; }
+  .cells button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+  .scale { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin-top: 12px; padding-left: 34px; }
+  .scale i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .day { border-left: 1px solid var(--line); padding-left: 28px; display: grid; gap: 14px; min-height: 160px; }
+  @media (max-width: 980px) { .day { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; } }
+  .day h3 { font: 400 28px/1.1 var(--serif); }
+  .day .nums { display: flex; gap: 28px; flex-wrap: wrap; }
+  .day .nums b { display: block; font: 400 30px/1 var(--serif); }
+  .day .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+  @media (max-width: 700px) { .day .cols { grid-template-columns: 1fr; } }
+
+  .crow { display: grid; grid-template-columns: 9px 120px 1fr 64px 52px; align-items: center; gap: 10px; font-size: 12.5px; }
+  .crow .bar { height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; }
+  .crow .bar i { display: block; height: 100%; border-radius: 999px; }
+  .crow .v, .crow .t { text-align: right; font-variant-numeric: tabular-nums; }
+  .crow .t { color: var(--muted); }
+  .rows { display: grid; gap: 9px; }
+
+  #chart { width: 100%; height: 250px; display: block; }
+  #chart text { fill: var(--muted); font: 11px var(--sans); }
+  #chart .grid line { stroke: var(--line); }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+  .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .split { display: flex; gap: 2px; height: 34px; border-radius: 999px; overflow: hidden; margin: 14px 0 12px; }
+  .split i { display: grid; place-items: center; color: #fff; font: 500 12px var(--sans); font-style: normal; min-width: 4px; }
+  .verdict { font: italic 22px/1.25 var(--serif); }
+  .facts { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+  .facts li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; color: var(--muted); }
+  .facts li span:first-child { font-size: 16px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th { font: 500 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .site { display: flex; align-items: center; gap: 12px; font-weight: 500; }
+  .chip { display: inline-flex; gap: 5px; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--soft); font-size: 12px; }
+
+  .trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .trophy { border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 4px; align-content: start; }
+  .trophy .e { font-size: 24px; }
+  .trophy .t { font: 400 19px/1.1 var(--serif); }
+  .trophy .s { font-size: 11.5px; color: var(--muted); }
+  .trophy.locked { opacity: .42; } .trophy.locked .e { filter: grayscale(1); }
+  .trophy.next { border-color: var(--ink); opacity: 1; }
+  .trophy .meter { margin-top: 6px; }
+  .trophy { position: relative; }
+  .trophy .tier { position: absolute; top: 12px; right: 12px; font: 500 9px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .trophy.rare .tier { color: var(--c-work); } .trophy.epic .tier { color: var(--c-news); } .trophy.legendary .tier { color: var(--c-shopping); }
+  .trophy.legendary:not(.locked) { border-color: var(--c-shopping); background: linear-gradient(160deg, color-mix(in srgb, var(--c-shopping) 14%, transparent), transparent 60%); }
+  .trophy.locked.progress { opacity: .75; }
+  .sub { margin: 22px 0 12px; }
+
+  .settings { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; }
+  .settings label { display: inline-flex; align-items: center; gap: 8px; }
+  .settings input[type=number] { width: 84px; }
+  .spacer { flex: 1; }
+  .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  dialog { border: 0; padding: 0; background: transparent; color: var(--ink); }
+  dialog::backdrop { background: rgba(10,10,9,.72); backdrop-filter: blur(6px); }
+  .wrap { display: grid; grid-template-columns: auto 260px; gap: 26px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: 26px; }
+  .wrap canvas { width: 384px; height: 480px; border-radius: 18px; display: block; }
+  .wrap .side { display: grid; gap: 10px; }
+  .wrap h2 { margin-bottom: 4px; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="brand"><img src="icons/48.png" alt="">ScrollMeter</div>
+      <h1>X-ray vision for your <em>scrolling.</em></h1>
+    </div>
+    <div class="controls">
+      <div class="seg" id="range" role="group" aria-label="Time range">
+        <button data-n="1">Today</button><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="90">90 days</button>
+      </div>
+      <div class="seg" id="metric" role="group" aria-label="Measure">
+        <button data-m="dist">Distance</button><button data-m="time">Time</button>
+      </div>
+      <button class="primary" id="openWrapped">✦ Scroll Wrapped</button>
+    </div>
+  </div>
+
+  <section class="grid hero-row">
+    <div class="card hero-card">
+      <span class="label" id="rangeLabel">Scrolled</span>
+      <div class="big" id="total">0<em>m</em></div>
+      <div class="cmp" id="compare"></div>
+      <div><span class="pill" id="persona"></span></div>
+    </div>
+    <div class="card kpi"><span class="label">Active time</span><b id="time">–</b><small id="timeS"></small></div>
+    <div class="card kpi"><span class="label">Doomscroll index</span><b id="pace">–</b><small id="paceS"></small></div>
+    <div class="card kpi"><span class="label">Top thumb flick</span><b id="speed">–</b><small id="speedS"></small></div>
+    <div class="card kpi"><span class="label">Thumb calories</span><b id="cal">–</b><small id="calS"></small></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>Your scrolling <em>calendar</em></h2><span class="label">Last 18 weeks · tap a day</span></div>
+    <div class="heat-wrap">
+      <div>
+        <div class="cal">
+          <span></span><div class="months" id="months"></div>
+          <div class="wd"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+          <div class="cells" id="cells" role="grid" aria-label="Daily scrolling calendar"></div>
+        </div>
+        <div class="scale">Less <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i> More</div>
+      </div>
+      <div class="day" id="day"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2 id="chartTitle">Per day, <em>by category</em></h2><div class="chart-legend" id="chartLegend"></div></div>
+    <svg id="chart" role="img" aria-label="Stacked bar chart per day by category"></svg>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <div class="head"><h2>Where your <em>thumb goes</em></h2><span class="label">dist · time</span></div>
+      <div class="rows" id="catrows"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Focus <em>vs</em> Feed</h2></div>
+      <div class="label">Focus = work, learning, dev · Feed = social, video, shopping</div>
+      <div class="split" id="split"></div>
+      <div class="verdict" id="verdict"></div>
+      <ul class="facts" id="facts"></ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>Sites</h2><span class="label">wrong category? change it</span></div>
+    <table>
+      <thead><tr><th>Site</th><th>Category</th><th class="r">Distance</th><th class="r">Time</th><th>Pace</th></tr></thead>
+      <tbody id="siteRows"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>Trophy <em>room</em></h2><span class="label" id="trophyCount"></span></div>
+    <div class="trophies" id="badges"></div>
+    <div class="head sub"><h2 style="font-size:21px">Landmarks <em>climbed</em></h2><span class="label" id="allTime"></span></div>
+    <div class="trophies" id="landmarks"></div>
+  </section>
+
+  <section class="card settings">
+    <label>Daily limit <input type="number" id="limit" min="10" step="10"> m</label>
+    <label><input type="checkbox" id="nudges"> Fun pop-ups (landmarks, limit, zombie mode)</label>
+    <span class="spacer"></span>
+    <button id="export">Export data</button>
+    <button id="reset">Reset all data</button>
+  </section>
+  <p class="foot">Everything stays on this computer. ScrollMeter stores only site names, distances and times.</p>
+</main>
+
+<dialog id="wrapDlg">
+  <div class="wrap">
+    <canvas id="wrapCanvas" width="1080" height="1350"></canvas>
+    <div class="side">
+      <span class="label" id="wrapRange"></span>
+      <h2>Your Scroll <em>Wrapped</em></h2>
+      <p class="muted" style="margin:0 0 8px">Share it. Brag about it. Or quietly close the laptop.</p>
+      <button class="primary" id="wrapDownload">Download PNG</button>
+      <button id="wrapCopy">Copy image</button>
+      <button id="wrapClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<div class="tip" id="tip"></div>
+<script type="module" src="stats.js"></script>
+</body>
+</html>

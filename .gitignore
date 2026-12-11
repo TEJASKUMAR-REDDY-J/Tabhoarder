@@ -1,0 +1,4 @@
+.chrome-test-profile/
+.chrome-shot-profile/
+dist/
+__pycache__/

@@ -1,0 +1,83 @@
+@font-face { font-family: "Instrument Serif"; src: url(fonts/InstrumentSerif-Regular.ttf); font-display: block; }
+@font-face { font-family: "Instrument Serif"; src: url(fonts/InstrumentSerif-Italic.ttf); font-style: italic; font-display: block; }
+@font-face { font-family: Geist; src: url(fonts/Geist.ttf); font-weight: 100 900; font-display: block; }
+
+/* Bone (light) and Obsidian (dark). Category hues validated for colour-blind separation on both surfaces. */
+:root {
+  color-scheme: light;
+  --bg: #f3f0e9; --card: #fbfaf6; --ink: #1b1a17; --muted: #77726a; --faint: #a8a296; --line: #e6e1d6; --track: #ebe6dc;
+  --btn: #1b1a17; --btn-ink: #fbfaf6; --soft: #efebe2;
+  --c-work: #4b6fb5; --c-social: #e2725b; --c-learning: #0e8aa3; --c-shopping: #d9a53f;
+  --c-video: #c2588f; --c-dev: #5e8f3e; --c-news: #7c6bd6; --c-other: #9a958a;
+  --h0: #ebe6dc; --h1: #f2d3c3; --h2: #e8a98b; --h3: #d97c56; --h4: #bd5531; --h5: #8a391c;
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: Geist, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0d0d0c; --card: #151513; --ink: #ece8df; --muted: #8e897f; --faint: #5f5b54; --line: #262521; --track: #23221f;
+    --btn: #ece8df; --btn-ink: #151513; --soft: #1d1c19;
+    --c-work: #6e8fd6; --c-social: #d9705c; --c-learning: #2a9fb0; --c-shopping: #bf9236;
+    --c-video: #d36ba1; --c-dev: #74a652; --c-news: #9a8bea; --c-other: #6f6b63;
+    --h0: #1f1e1b; --h1: #45281e; --h2: #723622; --h3: #a54d2c; --h4: #d5744a; --h5: #f2a47e;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 13.5px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; font-weight: 400; }
+h2 { font: 26px/1.1 var(--serif); letter-spacing: -.2px; }
+h2 em { color: var(--muted); }
+.label { font: 500 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.serif { font-family: var(--serif); font-weight: 400; }
+.num { font-variant-numeric: tabular-nums; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 14px var(--sans); letter-spacing: -.1px; }
+.brand img { width: 24px; height: 24px; border-radius: 7px; }
+
+/* hero numeral: serif figure + italic unit */
+.big { font: 400 64px/0.95 var(--serif); letter-spacing: -1.5px; font-variant-numeric: lining-nums; }
+.big em { font-size: .5em; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--soft); font-size: 12.5px; font-weight: 500; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+
+/* hairline progress */
+.meter { height: 4px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--ink); border-radius: 999px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.meter.over > i { background: var(--c-social); }
+
+/* stacked category strip, 2px surface gaps */
+.strip { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--track); }
+.strip > i { display: block; height: 100%; min-width: 3px; }
+
+.legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.legend li { display: grid; grid-template-columns: 9px 1fr auto auto; align-items: center; gap: 10px; }
+.legend .v { font-variant-numeric: tabular-nums; }
+.legend .t { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+
+.sites { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sites li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; }
+.avatar { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font: 400 17px var(--serif); color: #fff; text-transform: lowercase; }
+.sites .h { min-width: 0; } .sites .h div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sites .h div:last-child { font-size: 11.5px; color: var(--muted); }
+.sites .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+.sites .v small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; }
+
+button, .btn { font: 500 13px var(--sans); border: 1px solid var(--line); background: transparent; color: var(--ink); height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer; transition: border-color .15s, background .15s; }
+button:hover { border-color: var(--ink); }
+button.primary { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
+button.primary:hover { opacity: .9; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--soft); border-radius: 999px; }
+.seg button { height: 30px; border: 0; padding: 0 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+select, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; height: 32px; padding: 0 8px; }
+input[type=checkbox] { height: auto; accent-color: var(--ink); }
+.empty { text-align: center; padding: 18px 8px; color: var(--muted); font: italic 17px var(--serif); }
+
+.tip { position: fixed; pointer-events: none; background: #151513; color: #ece8df; border: 1px solid #2c2b27; padding: 10px 12px; border-radius: 14px; font-size: 12.5px; box-shadow: 0 12px 30px rgba(0,0,0,.35); z-index: 10; display: none; white-space: nowrap; min-width: 180px; }
+.tip b { display: block; margin-bottom: 6px; font: 400 17px var(--serif); }
+.tip .row { display: flex; align-items: center; gap: 7px; line-height: 1.7; }
+.tip .row span:last-child { margin-left: auto; padding-left: 14px; font-variant-numeric: tabular-nums; color: #a9a49a; }
