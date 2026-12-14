@@ -62,7 +62,15 @@ export function smartReply(body) {
   const sys = body.systemInstruction.parts[0].text;
   const text = body.contents[0].parts.map(p => p.text || '').join('\n');
   const ids = [...text.matchAll(/^\[([a-z0-9]+)\] /gm)].map(m => m[1]).filter(id => id !== 'image');
-  if (sys.includes('desk editor')) return JSON.stringify(fake(body.generationConfig.responseSchema));
+  if (sys.includes('desk editor')) {
+    const props = body.generationConfig.responseSchema.properties || {};
+    if (props.bullets) return JSON.stringify({ // a realistic summary, so screenshots read like the real thing
+      headline: 'Row locks make writers wait their turn',
+      dek: 'In PostgreSQL, SELECT … FOR UPDATE holds a row until commit, so a second writer on that row blocks.',
+      bullets: ['Readers are not blocked; only other updates or locks on the same row wait.', 'The wait ends when the first transaction commits or rolls back.', 'Long transactions holding row locks are the usual cause of hanging UPDATEs.'],
+      takeaway: 'Keep transactions that lock rows short.' });
+    return JSON.stringify(fake(body.generationConfig.responseSchema));
+  }
   if (sys.includes('browsing memory')) {
     if (!smartReply.used) { smartReply.used = true; return '{"answer":"Found it'; } // first reply broken -> exercises the retry
     return JSON.stringify({ answer: 'Found it: the paragraph on row locks you read earlier.', matches: ids.slice(0, 1).map(id => ({ id, why: 'about database locks' })) });

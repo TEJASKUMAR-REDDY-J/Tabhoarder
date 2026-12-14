@@ -406,7 +406,7 @@ assert.ok(names.includes('Rewrite') && names.includes('Draft a Reply') && names.
 // a Gemini tool on the selection: schema sent, reply streamed, validated, rendered
 const g0 = gem.calls.length;
 await clickTool('Summarise');
-await waitFor(async () => (await headline()).startsWith('Mock'), 'summary');
+await waitFor(async () => (await headline()) === 'Row locks make writers wait their turn', 'summary');
 const call = gem.calls.slice(g0).find(c => c.url.includes('streamGenerateContent'));
 assert.match(call.body.systemInstruction.parts[0].text, /desk editor/);
 assert.match(call.body.contents[0].parts[0].text, /Row-level locks are the reason/);
