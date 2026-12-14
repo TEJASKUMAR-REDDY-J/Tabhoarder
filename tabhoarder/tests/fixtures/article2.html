@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Postgres locking FAQ</title>
+<style>body{font:18px/1.6 Georgia,serif;max-width:680px;margin:40px auto;padding:0 20px} p{margin:0 0 70px}</style></head>
+<body><h1>Postgres locking FAQ</h1>
+<p>Teams that ship weekly tend to keep their schema changes small and reversible. Every incident review starts with the timeline, not with the person who pressed the button.</p><p>Indexes speed up reads but every write now pays for them, so measure before adding one. Connection pools hide latency until the pool runs dry; then everything queues at once.</p>
+<div style="height:600px"></div>
+<p id="q1">Q: Why does my UPDATE hang? A: Another transaction holds row-level locks on that row. Database writers block until that transaction does a commit, so look for long transactions holding locks.</p>
+<div style="height:1600px"></div></body></html>

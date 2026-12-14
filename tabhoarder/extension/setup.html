@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TabHoarder · Gemini key</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; }
+  main { width: min(560px, 100%); display: grid; gap: 14px; }
+  h1 { font: 800 46px/1 var(--serif); letter-spacing: -1px; margin: 10px 0 4px; }
+  h1 em { color: var(--muted); }
+  .lead { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+  label { display: grid; gap: 8px; }
+  input, select { height: 40px; padding: 0 12px; font-size: 14px; width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row button { height: 42px; }
+  .status { min-height: 20px; font-size: 13px; }
+  .ok { color: var(--c-dev); } .err { color: var(--c-social); }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); display: grid; gap: 4px; font-size: 13px; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+  .backs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .backs select { font-size: 12.5px; padding: 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">The TabHoarder</div>
+  <h1>Hire the <em>desk editor.</em></h1>
+  <p class="lead">Paste a Gemini API key once. Then pick anything on any page (text, a block, an area, the whole page or your tabs) and have it summarised, explained, translated, tabulated or compared. Your reading memory gets smarter too.</p>
+
+  <section class="card" style="display:grid;gap:14px">
+    <label><span class="label">Gemini API key</span>
+      <div class="row">
+        <input id="key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+        <button class="primary" id="connect">Connect</button>
+      </div>
+    </label>
+    <div class="status" id="status" role="status"></div>
+    <label id="modelRow" hidden><span class="label">Model for memory</span>
+      <select id="model"></select>
+      <small class="muted">Flash-Lite has the biggest free quota and is plenty for this. Flash reads charts a bit better.</small>
+    </label>
+    <label id="backRow" hidden><span class="label">Backup models</span>
+      <div class="backs"><select id="b1"></select><select id="b2"></select><select id="b3"></select></div>
+      <small class="muted">Used in order, only when the main model is rate-limited, overloaded or unavailable. Each backup has its own free quota.</small>
+    </label>
+    <div class="row" id="doneRow" hidden>
+      <button class="primary" id="save">Save &amp; start</button>
+      <button id="remove">Remove key</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label" style="margin-bottom:10px">Good to know</div>
+    <ul>
+      <li>Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>. A Gemini app subscription does not raise API limits; the API has its own free tier.</li>
+      <li>The key stays in this browser (extension storage) and is only sent to generativelanguage.googleapis.com.</li>
+      <li>Easy on quota: captures (text and screenshots) stay in this browser. Gemini is called only when you search (Enter) or Distill, and gets just the closest few captures from the day you ask about. Backup models take over only if the main one is rate-limited.</li>
+      <li>Banking, health, mail, chat, sign-in and checkout pages are never captured. Incognito never is. Pause any time from the popup.</li>
+    </ul>
+  </section>
+  <p class="muted" style="font-size:12px;text-align:center"><a href="vault.html">Open memory vault</a> · <a href="bench.html">Run model benchmark</a></p>
+</main>
+<script type="module" src="setup.js"></script>
+</body>
+</html>

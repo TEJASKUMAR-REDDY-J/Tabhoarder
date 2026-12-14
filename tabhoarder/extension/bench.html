@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lab · TabHoarder</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 1160px; margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 14px; }
+  h1 { font: 400 44px/1 var(--serif); letter-spacing: -.8px; margin: 10px 0 0; } h1 em { color: var(--muted); }
+  .cfg { display: grid; grid-template-columns: 1fr 1fr auto; gap: 18px; align-items: end; }
+  @media (max-width: 900px) { .cfg { grid-template-columns: 1fr; } }
+  .cfg label { display: grid; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .cfg select { height: 38px; }
+  .price { display: flex; gap: 6px; align-items: center; }
+  .price input { width: 80px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font: 500 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  .wrap { overflow-x: auto; }
+  #status { font: italic 18px var(--serif); }
+</style>
+</head>
+<body>
+<main>
+  <div><div class="brand">The TabHoarder</div><h1>The Lab <em>report</em></h1></div>
+  <p class="muted" style="margin:0">The baseline task set runs TabHoarder's real prompts on two models: desk tools (summarise, extract a table, read a chart picture, translate, action items), find a half-remembered capture, answer questions from captured text and screenshots (numbers inside a chart, text inside a tweet image), say so when nothing matches, and distill a session. Every reply streams, is validated against its JSON schema plus task rules, and gets one retry with the error quoted back.</p>
+  <section class="card cfg">
+    <label>Model A <select id="mA"></select><span class="price">$/1M in <input id="mAin" type="number" step="0.01"> out <input id="mAout" type="number" step="0.01"></span></label>
+    <label>Model B <select id="mB"></select><span class="price">$/1M in <input id="mBin" type="number" step="0.01"> out <input id="mBout" type="number" step="0.01"></span></label>
+    <label>Pause between calls (s) <input id="gap" type="number" value="5" min="0" style="width:90px"><button class="primary" id="run" disabled>Run benchmark</button></label>
+  </section>
+  <div class="muted" style="font-size:12.5px"><span id="count"></span> · Prices are prefilled guesses; check ai.google.dev/pricing and edit before running. The pause keeps you under free-tier per-minute limits.</div>
+  <div id="status"></div>
+  <section class="card wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="label">Results</span>
+      <span style="display:flex;gap:8px"><button id="copy" disabled>Copy Markdown</button><button id="dl" disabled>Download results.md</button></span></div>
+    <table><thead><tr><th>Model</th><th>Tasks</th><th>Success</th><th>Valid JSON 1st</th><th>Valid after retry</th><th>Retries</th><th>Avg latency</th><th>p50</th><th>p50 1st token</th><th>Tokens</th><th>Cost</th><th>/1k tasks</th></tr></thead><tbody id="sum"></tbody></table>
+  </section>
+  <section class="card wrap">
+    <div class="label" style="margin-bottom:10px">Per task</div>
+    <table><thead><tr><th>Model</th><th>Task</th><th>OK</th><th>Valid 1st</th><th>Attempts</th><th>Latency</th><th>Note</th></tr></thead><tbody id="log"></tbody></table>
+  </section>
+</main>
+<script type="module" src="bench.js"></script>
+</body>
+</html>

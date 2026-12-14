@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>JS-scroll page</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}#c{will-change:transform}.p{height:800px;margin:12px;background:#eee}</style></head>
+<body><div id="c"></div>
+<script>
+// a page that "scrolls" with transforms, like smooth-scroll libraries do: no scroll events ever fire
+const c = document.getElementById('c'); let y = 0;
+for (let i = 0; i < 60; i++) c.insertAdjacentHTML('beforeend', '<div class="p"></div>');
+addEventListener('wheel', e => { e.preventDefault(); y = Math.min(y + e.deltaY, 40000); c.style.transform = `translateY(${-y}px)`; }, { passive: false });
+</script></body></html>

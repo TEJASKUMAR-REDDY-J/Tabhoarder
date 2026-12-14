@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Morgue · TabHoarder</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 1160px; margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 14px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 0 4px 10px; }
+  .top h1 { font: 400 44px/1 var(--serif); letter-spacing: -.8px; margin-top: 10px; }
+  .top h1 em { color: var(--muted); }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  nav a { text-decoration: none; }
+  .grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .search { height: 52px; font-size: 16px; }
+  .big3 { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; }
+  .big3 div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+  .big3 b { display: block; font: 400 30px/1.1 var(--serif); }
+  .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; align-items: end; height: 90px; }
+  .hours i { display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; }
+  .hours i span { display: block; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .hlab { display: grid; grid-template-columns: repeat(24, 1fr); font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .insight { font: italic 19px/1.25 var(--serif); margin-top: 14px; }
+  .brief { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .brief h3 { font: 400 26px/1.15 var(--serif); margin: 4px 0 8px; white-space: normal; }
+  .brief.streaming::after { content: ''; display: inline-block; width: 8px; height: 16px; margin-left: 3px; background: var(--c-social); animation: blink .8s steps(2) infinite; }
+  .brief ul { margin: 10px 0 0; padding-left: 18px; white-space: normal; }
+  .ai { font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .ai .err { color: var(--c-social); }
+  textarea { width: 100%; min-height: 70px; font: 13px var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .set { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .set { grid-template-columns: 1fr; } }
+  .set label { display: grid; gap: 6px; font-size: 13px; }
+  .feed .mems { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  @media (max-width: 900px) { .feed .mems { grid-template-columns: 1fr; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <div class="brand">The TabHoarder</div>
+      <h1>The <em>Morgue</em></h1>
+    </div>
+    <nav>
+      <a class="btn" href="stats.html" style="line-height:34px">Scroll Report</a>
+      <a class="btn" href="bench.html" style="line-height:34px">Benchmark</a>
+      <a class="btn" href="setup.html" style="line-height:34px">Gemini key</a>
+    </nav>
+  </div>
+
+  <div id="banner" class="banner" hidden><span>No Gemini key yet. Captures are saved and wait here until you connect one.</span><button id="connect">Set up</button></div>
+
+  <section class="card">
+    <input class="search" id="q" placeholder="Search by vague memory: “tweet explaining database locks”, “that chart from Tuesday”" autocomplete="off" spellcheck="false">
+    <div id="results"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="head"><span class="label">Attention diet</span>
+        <div class="seg" id="range"><button data-d="1" aria-pressed="true">Today</button><button data-d="7">7 days</button><button data-d="30">30 days</button></div></div>
+      <div class="strip" id="diet" role="img"></div>
+      <div class="big3">
+        <div><span class="label"><i class="swatch" style="background:var(--signal)"></i>Signal</span><b id="dSig">–</b><small class="muted">deep work, docs, data, how-tos</small></div>
+        <div><span class="label"><i class="swatch" style="background:var(--grazing)"></i>Grazing</span><b id="dGra">–</b><small class="muted">memes, drama, feeds</small></div>
+        <div><span class="label"><i class="swatch" style="background:var(--c-other)"></i>Skimmed</span><b id="dSki">–</b><small class="muted">scrolled past, never paused</small></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><span class="label">When you focus</span><span class="label"><i class="swatch" style="background:var(--signal)"></i>signal <i class="swatch" style="background:var(--track);margin-left:10px"></i>other</span></div>
+      <div class="hours" id="hours"></div>
+      <div class="hlab"><span>12a</span><span></span><span></span><span></span><span></span><span></span><span>6a</span><span></span><span></span><span></span><span></span><span></span><span>12p</span><span></span><span></span><span></span><span></span><span></span><span>6p</span><span></span><span></span><span></span><span></span><span>11p</span></div>
+      <div class="insight" id="insight"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="head"><span class="label">Close &amp; distill</span><span class="muted" id="tabsInfo" style="font-size:12.5px"></span></div>
+    <p class="muted" style="margin:0 0 12px">One brief built only from what you actually paused to read in your open tabs. Tabs you bounced off are ignored.</p>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" id="distill">Distill open tabs</button>
+      <button id="closeTabs" hidden>Close those tabs</button>
+      <button id="saveBrief" hidden>Download brief (.md)</button>
+    </div>
+    <div class="brief" id="brief" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card" id="hoardCard" hidden>
+    <div class="head"><span class="label">Hoarded sessions</span><span class="muted" style="font-size:13px">Windows you hoarded from the desk. Reopen them any time.</span></div>
+    <ul class="mems" id="hoards"></ul>
+  </section>
+
+  <section class="card feed">
+    <div class="head">
+      <div class="seg" id="filter"><button data-f="today" aria-pressed="true">Today</button><button data-f="week">7 days</button><button data-f="all">All</button><button data-f="star">★ Starred</button><button data-f="spot">🔖 Spots</button></div>
+      <div style="display:flex;gap:8px"><button id="export">Export Markdown</button></div>
+    </div>
+    <div class="ai" id="ai"></div>
+    <ul class="mems" id="feed"></ul>
+  </section>
+
+  <section class="card">
+    <div class="label" style="margin-bottom:14px">Privacy &amp; budget</div>
+    <div class="set">
+      <label><span><input type="checkbox" id="paused"> Pause all tracking and capture</span>
+        <small class="muted">Banking, health, mail, chat, sign-in and checkout pages are never captured, and neither is incognito.</small></label>
+      <label><span>How Gemini is used</span>
+        <small class="muted">Captures stay in this browser. Gemini is called only when you press Enter in search or click Distill: your query is matched against that day's captures here first, and only the closest few are sent. A cheap embedding call per 100 new captures keeps search fast.</small></label>
+      <label style="grid-column:1/-1">Never capture these sites (one per line)
+        <textarea id="exclude" placeholder="docs.google.com&#10;notion.so"></textarea></label>
+    </div>
+  </section>
+</main>
+<script type="module" src="vault.js"></script>
+</body>
+</html>
