@@ -35,7 +35,8 @@ assert.ok(['json', 'case', 'base64', 'rewrite', 'reply', 'translate'].every(id =
 const region = { kind: 'region', title: 'T', url: 'https://x.com', text: '', image: 'AAAA' };
 assert.ok(['readimage', 'palette', 'saveimg', 'summarize'].every(id => ids(region).includes(id)) && !ids(region).includes('words'));
 const tabs = { kind: 'tabs', tabs: [{ id: 1, title: 'A', url: 'https://a.com/?utm_source=x' }, { id: 2, title: 'A again', url: 'https://a.com/' }, { id: 3, title: 'B', url: 'https://b.com' }] };
-assert.ok(['tabsmd', 'dupes', 'group', 'hoard'].every(id => ids(tabs).includes(id)) && !ids(tabs).includes('compare'), 'compare needs tab text');
+assert.ok(['tabsmd', 'dupes', 'group', 'hoard', 'compare'].every(id => ids(tabs).includes(id)));
+assert.ok(!ids({ kind: 'tabs', tabs: tabs.tabs.slice(0, 1) }).includes('compare'), 'compare needs 2+ tabs');
 assert.equal(toolById('dupes').run(tabs).headline, '1 duplicate tab');
 assert.equal(toolById('tabsmd').run(tabs).code, '- [A](https://a.com/)\n- [A again](https://a.com/)\n- [B](https://b.com/)');
 

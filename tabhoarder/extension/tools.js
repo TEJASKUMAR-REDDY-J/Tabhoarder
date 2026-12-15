@@ -235,7 +235,7 @@ const ai = [
     schema: obj({ what: S('STRING', { description: '1-2 sentences: what the picture shows' }), text_in_image: STR, key_points: LIST(0, 6) }),
     prompt: s => material(s, 'Read the picture. Transcribe its important text and list the key numbers or points.'),
     view: d => ({ paras: [d.what], list: d.key_points, code: d.text_in_image }) },
-  { id: 'compare', name: 'Compare Tabs', glyph: 'A|B', desc: 'Side-by-side table and a verdict across your open tabs.', on: s => isTabs(s) && s.tabs.filter(t => t.text).length >= 2,
+  { id: 'compare', name: 'Compare Tabs', glyph: 'A|B', desc: 'Side-by-side table and a verdict across your open tabs.', on: s => isTabs(s) && s.tabs.length >= 2, // tab text is read when the tool runs
     schema: obj({ headline: STR, verdict: S('STRING', { description: '1-3 sentences; which is best for what' }), columns: LIST(2, 8), rows: LIST(1, 10, LIST(2, 8)) }),
     check: d => d.rows.map((r, i) => (r.length !== d.columns.length ? `rows[${i}] has ${r.length} cells but there are ${d.columns.length} columns` : null)).filter(Boolean).slice(0, 5),
     prompt: s => material(s, 'Compare these tabs. First column = the tab (short name). Pick the columns that matter for this comparison.'),
