@@ -127,116 +127,121 @@ def reverb(x, secs=2.8, wet=0.28):
     return x * (1 - wet) + y * wet * 2.2
 
 
-# ---------------- music ----------------
-music = buf()
-BAR = 60 / 72 * 4                      # 72 bpm, 4/4
-PROG = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]   # Am  F  C  G (triads, MIDI)
-groove0, groove1 = at['pick'], at['specs'] + dur['specs']
-# intro: a low drone + air
-drone = pad_note(45, at['meet'] + 1.0, bright=0.4) * 0.9
-add(music, drone, 0.0, 0.5)
-air = lp(rng.normal(0, 1, int(at['meet'] * SR)).astype(np.float32), 900) * np.linspace(0, 1, int(at['meet'] * SR)) ** 2
-add(music, air, 0.0, 0.05)
-# tension in the tab wall: a rising clock tick
-for k in range(int(dur['tabs'] / 0.25)):
-    add(music, tick(), at['tabs'] + k * 0.25, 0.15 + 0.5 * k / (dur['tabs'] / 0.25), pan=0.3 if k % 2 else -0.3)
-# chords from "meet" to the end
-t, c = at['meet'], 0
-while t < TOTAL - 0.5:
-    length = min(2 * BAR, TOTAL - t + 2.5)
-    for k, n in enumerate(PROG[c % 4]):
-        add(music, pad_note(n, length + 1.2, bright=0.9), t, 0.28, pan=(k - 1) * 0.45)
-    add(music, pad_note(PROG[c % 4][0] - 24, length + 0.8, bright=0.3), t, 0.55)     # sub
-    if groove0 <= t < groove1:  # pulse + arpeggio while the product is on screen
-        for b in range(8):
-            bt = t + b * BAR / 4
-            if b % 2 == 0:
-                add(music, kick(), bt, 0.55)
-        arp = [PROG[c % 4][i % 3] + 12 * (1 + (i // 3) % 2) for i in range(16)]
-        for i, n in enumerate(arp):
-            add(music, pluck(n), t + i * BAR / 8, 0.075 if at['specs'] <= t else 0.055, pan=0.5 * np.sin(i))
-    t += 2 * BAR
-    c += 1
-music = reverb(music, 3.2, 0.35)
+def main():
+    # ---------------- music ----------------
+    music = buf()
+    BAR = 60 / 72 * 4                      # 72 bpm, 4/4
+    PROG = [(57, 60, 64), (53, 57, 60), (48, 52, 55), (55, 59, 62)]   # Am  F  C  G (triads, MIDI)
+    groove0, groove1 = at['pick'], at['specs'] + dur['specs']
+    # intro: a low drone + air
+    drone = pad_note(45, at['meet'] + 1.0, bright=0.4) * 0.9
+    add(music, drone, 0.0, 0.5)
+    air = lp(rng.normal(0, 1, int(at['meet'] * SR)).astype(np.float32), 900) * np.linspace(0, 1, int(at['meet'] * SR)) ** 2
+    add(music, air, 0.0, 0.05)
+    # tension in the tab wall: a rising clock tick
+    for k in range(int(dur['tabs'] / 0.25)):
+        add(music, tick(), at['tabs'] + k * 0.25, 0.15 + 0.5 * k / (dur['tabs'] / 0.25), pan=0.3 if k % 2 else -0.3)
+    # chords from "meet" to the end
+    t, c = at['meet'], 0
+    while t < TOTAL - 0.5:
+        length = min(2 * BAR, TOTAL - t + 2.5)
+        for k, n in enumerate(PROG[c % 4]):
+            add(music, pad_note(n, length + 1.2, bright=0.9), t, 0.28, pan=(k - 1) * 0.45)
+        add(music, pad_note(PROG[c % 4][0] - 24, length + 0.8, bright=0.3), t, 0.55)     # sub
+        if groove0 <= t < groove1:  # pulse + arpeggio while the product is on screen
+            for b in range(8):
+                bt = t + b * BAR / 4
+                if b % 2 == 0:
+                    add(music, kick(), bt, 0.55)
+            arp = [PROG[c % 4][i % 3] + 12 * (1 + (i // 3) % 2) for i in range(16)]
+            for i, n in enumerate(arp):
+                add(music, pluck(n), t + i * BAR / 8, 0.075 if at['specs'] <= t else 0.055, pan=0.5 * np.sin(i))
+        t += 2 * BAR
+        c += 1
+    music = reverb(music, 3.2, 0.35)
 
-# ---------------- sound effects on the visual beats ----------------
-sfx = buf()
-add(sfx, thud(), at['open'] + 1.1, 0.9)
-add(sfx, thud(), at['tabs'] + 2.2, 0.75)
-add(sfx, thud(), at['tabs'] + 5.2, 0.75)
-add(sfx, thud(), at['end'] + 0.3, 1.0)
-for s in shots[1:]:
-    add(sfx, whoosh(0.8, up=True), s['start'] - 0.35, 0.22, pan=-0.2)
-add(sfx, whoosh(1.1, up=False), at['meet'] + 0.1, 0.35)
-for k in range(5):  # pick tiles landing
-    pass
-pt = json.loads((BUILD / 'vo' / 'timing.json').read_text())
-for s in shots:  # paper rustle when the caption card flies in
-    if s['id'] in ('summary', 'explain', 'translate', 'ask', 'block', 'picture', 'compare', 'theme', 'morgue', 'hoard'):
-        add(sfx, paper(), s['start'] + 0.55, 0.35, pan=-0.4)
-for k in range(6):
-    add(sfx, paper(0.25), at['specs'] + 0.45 + k * 0.35, 0.25, pan=(k % 3 - 1) * 0.5)
-# mouse clicks and typing from the recording, mapped through each shot's footage timing
-DEMO = {'summary': (0.4, 0.3), 'explain': (0.3, 0.3), 'translate': (0.2, 0.2), 'ask': (0.3, 0.3), 'block': (0.3, 0.3), 'picture': (0.3, 0.3),
-        'compare': (0.3, 0.2), 'theme': (0.3, 0.3), 'morgue': (0.3, 0.2), 'hoard': (0.3, 0.2)}
-for sid, (cin, cend) in DEMO.items():
-    tl = json.loads((ROOT / 'video' / 'rec' / sid / 'timeline.json').read_text())
-    cdur = tl['duration'] / 1000
-    cout = cdur - cend
-    span = dur[sid] - 0.5 - 0.8
-    speed = (cout - cin) / span
-    to_shot = lambda ct: 0.5 + (ct - cin) / speed
-    for e in tl['events']:
-        ct = e['t'] / 1000
-        if not (cin <= ct <= cout):
-            continue
-        if e['k'] in ('click', 'down', 'up'):
-            add(sfx, click(), at[sid] + to_shot(ct), 0.5, pan=0.25)
-        if e['k'] == 'type':
-            for j in range(len(e['text'])):
-                tt = ct + j * (1 / 14 + 0.02)
-                if tt <= cout:
-                    add(sfx, tick(), at[sid] + to_shot(tt), 0.35, pan=0.2)
-sfx = reverb(sfx, 1.6, 0.18)
+    # ---------------- sound effects on the visual beats ----------------
+    sfx = buf()
+    add(sfx, thud(), at['open'] + 1.1, 0.9)
+    add(sfx, thud(), at['tabs'] + 2.2, 0.75)
+    add(sfx, thud(), at['tabs'] + 5.2, 0.75)
+    add(sfx, thud(), at['end'] + 0.3, 1.0)
+    for s in shots[1:]:
+        add(sfx, whoosh(0.8, up=True), s['start'] - 0.35, 0.22, pan=-0.2)
+    add(sfx, whoosh(1.1, up=False), at['meet'] + 0.1, 0.35)
+    for k in range(5):  # pick tiles landing
+        pass
+    pt = json.loads((BUILD / 'vo' / 'timing.json').read_text())
+    for s in shots:  # paper rustle when the caption card flies in
+        if s['id'] in ('summary', 'explain', 'translate', 'ask', 'block', 'picture', 'compare', 'theme', 'morgue', 'hoard'):
+            add(sfx, paper(), s['start'] + 0.55, 0.35, pan=-0.4)
+    for k in range(6):
+        add(sfx, paper(0.25), at['specs'] + 0.45 + k * 0.35, 0.25, pan=(k % 3 - 1) * 0.5)
+    # mouse clicks and typing from the recording, mapped through each shot's footage timing
+    DEMO = {'summary': (0.4, 0.3), 'explain': (0.3, 0.3), 'translate': (0.2, 0.2), 'ask': (0.3, 0.3), 'block': (0.3, 0.3), 'picture': (0.3, 0.3),
+            'compare': (0.3, 0.2), 'theme': (0.3, 0.3), 'morgue': (0.3, 0.2), 'hoard': (0.3, 0.2)}
+    for sid, (cin, cend) in DEMO.items():
+        tl = json.loads((ROOT / 'video' / 'rec' / sid / 'timeline.json').read_text())
+        cdur = tl['duration'] / 1000
+        cout = cdur - cend
+        span = dur[sid] - 0.5 - 0.8
+        speed = (cout - cin) / span
+        to_shot = lambda ct: 0.5 + (ct - cin) / speed
+        for e in tl['events']:
+            ct = e['t'] / 1000
+            if not (cin <= ct <= cout):
+                continue
+            if e['k'] in ('click', 'down', 'up'):
+                add(sfx, click(), at[sid] + to_shot(ct), 0.5, pan=0.25)
+            if e['k'] == 'type':
+                for j in range(len(e['text'])):
+                    tt = ct + j * (1 / 14 + 0.02)
+                    if tt <= cout:
+                        add(sfx, tick(), at[sid] + to_shot(tt), 0.35, pan=0.2)
+    sfx = reverb(sfx, 1.6, 0.18)
 
-# ---------------- voice-over ----------------
-vo = buf()
-for s in shots:
-    wav = BUILD / 'vo' / f"{s['id']}.wav"
-    subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(BUILD / 'vo' / f"{s['id']}.mp3"), '-ac', '2', '-ar', str(SR), str(wav)], check=True)
+    # ---------------- voice-over ----------------
+    vo = buf()
+    for s in shots:
+        wav = BUILD / 'vo' / f"{s['id']}.wav"
+        subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(BUILD / 'vo' / f"{s['id']}.mp3"), '-ac', '2', '-ar', str(SR), str(wav)], check=True)
+        import wave
+        with wave.open(str(wav)) as w:
+            a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32) / 32768
+        add(vo, a, s['start'] + pt[s['id']]['offset'], 1.0)
+    vo = reverb(vo, 0.9, 0.06)
+
+    # duck the music under the voice
+    level = np.abs(vo).max(1)
+    win = int(0.25 * SR)
+    env = np.convolve(level, np.ones(win) / win, mode='same')
+    env = np.clip(env / (env.max() + 1e-9) * 6, 0, 1)
+    env = np.convolve(env, np.ones(int(0.4 * SR)) / int(0.4 * SR), mode='same')
+    duck = (1 - 0.5 * env)[:, None]
+
+    mix = music * 0.55 * duck + sfx * 0.7 + vo * 1.15
+    fade = int(2.5 * SR)
+    end = int(TOTAL * SR)
+    mix[end - fade:end] *= np.linspace(1, 0, fade)[:, None]
+    mix[end:] = 0
+    mix = np.tanh(mix * 1.1) / np.tanh(1.1)          # soft limiter
+    mix /= np.abs(mix).max() / 0.89                   # about -1 dBFS peak
+    mix = mix[: end + int(0.2 * SR)]
+
     import wave
-    with wave.open(str(wav)) as w:
-        a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32) / 32768
-    add(vo, a, s['start'] + pt[s['id']]['offset'], 1.0)
-vo = reverb(vo, 0.9, 0.06)
+    out = BUILD / 'soundtrack.wav'
+    with wave.open(str(out), 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((mix * 32767).astype(np.int16).tobytes())
+    print('soundtrack', round(len(mix) / SR, 1), 's')
 
-# duck the music under the voice
-level = np.abs(vo).max(1)
-win = int(0.25 * SR)
-env = np.convolve(level, np.ones(win) / win, mode='same')
-env = np.clip(env / (env.max() + 1e-9) * 6, 0, 1)
-env = np.convolve(env, np.ones(int(0.4 * SR)) / int(0.4 * SR), mode='same')
-duck = (1 - 0.5 * env)[:, None]
+    film = BUILD / 'film_silent.mp4'
+    if film.exists():
+        final = BUILD / 'TabHoarder_film.mp4'
+        subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(film), '-i', str(out), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
+                        '-shortest', '-movflags', '+faststart', str(final)], check=True)
+        print('wrote', final)
 
-mix = music * 0.55 * duck + sfx * 0.7 + vo * 1.15
-fade = int(2.5 * SR)
-end = int(TOTAL * SR)
-mix[end - fade:end] *= np.linspace(1, 0, fade)[:, None]
-mix[end:] = 0
-mix = np.tanh(mix * 1.1) / np.tanh(1.1)          # soft limiter
-mix /= np.abs(mix).max() / 0.89                   # about -1 dBFS peak
-mix = mix[: end + int(0.2 * SR)]
 
-import wave
-out = BUILD / 'soundtrack.wav'
-with wave.open(str(out), 'wb') as w:
-    w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes((mix * 32767).astype(np.int16).tobytes())
-print('soundtrack', round(len(mix) / SR, 1), 's')
-
-film = BUILD / 'film_silent.mp4'
-if film.exists():
-    final = BUILD / 'TabHoarder_film.mp4'
-    subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(film), '-i', str(out), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
-                    '-shortest', '-movflags', '+faststart', str(final)], check=True)
-    print('wrote', final)
+if __name__ == '__main__':
+    main()
