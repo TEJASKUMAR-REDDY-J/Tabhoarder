@@ -10,11 +10,7 @@ const fmt = ms => {
   return (h ? `${h}:${String(m).padStart(2, '0')}` : String(m).padStart(2, '0')) + `:${String(x).padStart(2, '0')}`;
 };
 
-async function save() {
-  await store.set({ clock: c });
-  await chrome.alarms.clear('clock');
-  if (c.mode === 'timer' && c.running) chrome.alarms.create('clock', { when: Date.now() + c.dur - elapsed() });
-}
+const save = () => store.set({ clock: c }); // the worker re-arms the timer alarm on every change
 
 function paint() {
   const left = c.dur - elapsed();
@@ -24,6 +20,7 @@ function paint() {
   $('clockFace').classList.toggle('done', done);
   $('clockGo').textContent = c.running ? 'Pause' : done ? 'Again' : elapsed() ? 'Resume' : 'Start';
   $('clockPresets').hidden = c.mode !== 'timer';
+  $('clockPop').textContent = c.visible ? 'Hide float' : 'Pop out ↗';
   for (const b of $('clockMode').children) b.setAttribute('aria-pressed', b.dataset.m === c.mode);
 }
 
@@ -38,6 +35,7 @@ $('clockGo').onclick = () => {
   if (c.running) { c.acc = elapsed(); c.running = false; } else { c.since = Date.now(); c.running = true; }
   save(); paint();
 };
+$('clockPop').onclick = () => { c.visible = !c.visible; save(); paint(); };
 $('clockReset').onclick = () => { c.running = false; c.acc = 0; save(); paint(); };
 $('clockPresets').onclick = e => {
   const b = e.target.closest('button[data-min]');

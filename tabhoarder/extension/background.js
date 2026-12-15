@@ -53,6 +53,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   // refreshed. Inject now (content.js runs once per page, so a page is never counted twice).
   for (const t of await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] })) {
     chrome.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['content.js'] }).catch(() => {});
+    chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['floatclock.js'] }).catch(() => {});
   }
 });
 
@@ -242,8 +243,16 @@ async function teleport(id, background = false) {
 chrome.alarms.create('tick', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'tick') { enqueue(fallbackTime); embedBacklog(); } });
 // the desk clock's timer ran out: one quiet note on the page you're on
+// one alarm for the timer, re-armed whenever the clock changes (desk card or floating clock)
+chrome.storage.onChanged.addListener(async ch => {
+  if (!ch.clock) return;
+  const c = ch.clock.newValue;
+  await chrome.alarms.clear('clock');
+  if (c?.mode === 'timer' && c.running) chrome.alarms.create('clock', { when: Math.max(Date.now() + 500, c.since + c.dur - c.acc) });
+});
 chrome.alarms.onAlarm.addListener(async a => {
   if (a.name !== 'clock') return;
+  if ((await store.get('clock')).clock?.visible) return; // the floating clock shows it itself
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   toast(tab?.id, "TIME'S UP", ['⏱', 'Timer finished', 'Take a breath. Start another from the desk when ready.'], true);
 });

@@ -479,6 +479,37 @@ await evaluate(desk.s, `chrome.storage.local.set({ clock: { mode: 'timer', runni
 await sleep(2800);
 assert.equal(await evaluate(desk.s, `document.getElementById('clockFace').textContent`), '00:00');
 assert.ok(await evaluate(desk.s, `document.getElementById('clockFace').classList.contains('done')`), 'timer finished');
+// pop the clock out: it floats on the page, drags, keeps its spot on another tab, and closes from its cross
+await evaluate(desk.s, `document.getElementById('clockPop').click()`);
+const floated = s2 => evaluate(s2, `!!document.querySelector('[data-tabhoarder=clock]')`);
+await waitFor(() => floated(dp.s), 'floating clock on the page');
+await sleep(500);
+let pos = (await evaluate(sw, `chrome.storage.local.get('clockPos')`)).clockPos || { x: 0.82, y: 0.08 };
+const vw = await evaluate(dp.s, 'innerWidth'), vh = await evaluate(dp.s, 'innerHeight');
+const cx0 = pos.x * vw + 60, cy0 = pos.y * vh + 20;
+await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cx0, y: cy0, button: 'left', buttons: 1, clickCount: 1 }, dp.s);
+for (let k = 1; k <= 10; k++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cx0 - k * 60, y: cy0 + k * 35, button: 'left', buttons: 1 }, dp.s);
+await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cx0 - 600, y: cy0 + 350, button: 'left', buttons: 0, clickCount: 1 }, dp.s);
+await sleep(500);
+const dropped = (await evaluate(sw, `chrome.storage.local.get('clockPos')`)).clockPos;
+assert.ok(dropped && Math.abs(dropped.x * vw - (pos.x * vw - 600)) < 30, `clock dragged (${JSON.stringify(dropped)})`);
+await shot(dp.s, '18-floating-clock');
+const other2 = await openTab(FEED_URL.replace('feed.html', 'article2.html?clock'));
+await waitFor(() => floated(other2.s), 'clock on another tab');
+await send('Target.closeTarget', { targetId: other2.targetId });
+// the close cross bulges out of the card's top-right corner
+const left = dropped.x * vw, top = dropped.y * vh;
+const card = await evaluate(dp.s, `(() => { const e = document.elementFromPoint(${left} + 100, ${top} + 40); return !!e?.closest('[data-tabhoarder=clock]'); })()`);
+assert.ok(card, 'clock is where it was dropped');
+let closed = false;
+for (const dx of [232, 236, 228, 240]) {
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: left + dx, y: top + 2 }, dp.s);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: left + dx, y: top + 2, button: 'left', buttons: 1, clickCount: 1 }, dp.s);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: left + dx, y: top + 2, button: 'left', buttons: 0, clickCount: 1 }, dp.s);
+  await sleep(400);
+  if (!(await floated(dp.s))) { closed = true; break; }
+}
+assert.ok(closed, 'close cross hides the clock');
 noErrors(desk.s, 'sidepanel.html');
 console.log('desk: page, selection, Gemini tool, file it, block pick, area drag, palette, per-site theme, tabs, right-click: ok');
 

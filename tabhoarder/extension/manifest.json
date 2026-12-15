@@ -39,6 +39,16 @@
       ],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "floatclock.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {
