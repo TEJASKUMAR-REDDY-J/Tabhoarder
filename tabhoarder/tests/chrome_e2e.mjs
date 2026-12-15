@@ -470,6 +470,15 @@ await back();
 // right-click menu path: the background leaves a job, the desk runs it
 await evaluate(sw, `chrome.storage.session.set({ pending: { tool: 'explain', at: Date.now() } })`);
 await waitFor(async () => (await headline()) === 'Mock headline', 'right-click job ran');
+// the desk clock: stopwatch ticks; a (shortened) timer counts down and finishes
+await evaluate(desk.s, `document.querySelector('#clockMode [data-m=watch]').click(); document.getElementById('clockGo').click()`);
+await sleep(2300);
+assert.match(await evaluate(desk.s, `document.getElementById('clockFace').textContent`), /^00:0[2-3]$/, 'stopwatch runs');
+await evaluate(desk.s, `document.getElementById('clockReset').click(); document.querySelector('#clockMode [data-m=timer]').click()`);
+await evaluate(desk.s, `chrome.storage.local.set({ clock: { mode: 'timer', running: true, since: Date.now(), acc: 0, dur: 2000 } })`);
+await sleep(2800);
+assert.equal(await evaluate(desk.s, `document.getElementById('clockFace').textContent`), '00:00');
+assert.ok(await evaluate(desk.s, `document.getElementById('clockFace').classList.contains('done')`), 'timer finished');
 noErrors(desk.s, 'sidepanel.html');
 console.log('desk: page, selection, Gemini tool, file it, block pick, area drag, palette, per-site theme, tabs, right-click: ok');
 

@@ -241,6 +241,12 @@ async function teleport(id, background = false) {
 // The same tick pre-computes search vectors for new captures.
 chrome.alarms.create('tick', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'tick') { enqueue(fallbackTime); embedBacklog(); } });
+// the desk clock's timer ran out: one quiet note on the page you're on
+chrome.alarms.onAlarm.addListener(async a => {
+  if (a.name !== 'clock') return;
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  toast(tab?.id, "TIME'S UP", ['⏱', 'Timer finished', 'Take a breath. Start another from the desk when ready.'], true);
+});
 async function fallbackTime() {
   if (settings.paused || (await chrome.idle.queryState(60)) !== 'active') return;
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });

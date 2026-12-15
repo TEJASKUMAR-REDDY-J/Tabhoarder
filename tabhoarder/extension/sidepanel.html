@@ -72,6 +72,11 @@
   .report div + div { border-left: 1px solid var(--ink); padding-left: 10px; }
   .report b { display: block; font: 800 22px/1.1 var(--serif); }
   .report small { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .clockface { font: 800 54px/1 var(--serif); text-align: center; letter-spacing: 1px; margin: 12px 0 10px; font-variant-numeric: tabular-nums; }
+  .clockface.done { color: var(--red); }
+  .clockrow { display: flex; gap: 6px; margin-top: 6px; }
+  .clockrow input { width: 0; flex: 1; height: 34px; }
+  #clockPresets button { flex: 1; }
 </style>
 </head>
 <body>
@@ -103,6 +108,15 @@
   </main>
 
   <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="label">The clock</span>
+      <div class="seg" id="clockMode"><button data-m="timer">Timer</button><button data-m="watch">Stopwatch</button></div></div>
+    <div class="clockface" id="clockFace">25:00</div>
+    <div class="clockrow" id="clockPresets"><button data-min="5">5</button><button data-min="25">25</button><button data-min="50">50</button>
+      <input id="clockMin" type="number" min="1" max="600" placeholder="min ↵"></div>
+    <div class="clockrow"><button class="primary" id="clockGo" style="flex:1">Start</button><button id="clockReset">Reset</button></div>
+  </section>
+
+  <section class="card">
     <span class="label">From the archive</span>
     <input class="search" id="q" placeholder="Ask your reading memory…" autocomplete="off" spellcheck="false" style="margin-top:10px">
     <div id="results"></div>
@@ -117,5 +131,6 @@
     </div>
   </section>
 <script type="module" src="sidepanel.js"></script>
+<script src="clock.js"></script>
 </body>
 </html>
